@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wedding expense tracker</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<meta name="theme-color" content="#5b3f86">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Wedding">
+<meta name="description" content="Track your wedding costs, what you paid and what to pay next.">
+<meta name="claude:search" content="A wedding expense tracker made for a phone. Each person who opens it keeps a private list, starting from the usual wedding categories with reference costs to replace with their own. It works out total cost, paid and remaining, compares them with a budget, and lists what to pay and when. Purple header and three tabs. Also called a wedding budget planner or payment schedule.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#21182e;--dim:#635a70;--card:#f5f1fa;--line:#d9cfe6;--band:#5b3f86;--act:#5b3f86;--onact:#fff;--bad:#b3182b}
+@media(prefers-color-scheme:dark){:root{--bg:#17121f;--ink:#f1ebf8;--dim:#b3a8c2;--card:#231b2f;--line:#43364f;--band:#3d2a5c;--act:#c9b0f0;--onact:#21182e;--bad:#ff9aa5}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+button,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;cursor:pointer;border:0;border-radius:10px;padding:0 16px;background:none;font-weight:600}
+:focus-visible{outline:3px solid #b48cf0;outline-offset:2px}
+header{background:var(--band);color:#fff;padding:22px max(16px,2.5vw) 20px}
+h1{margin:0 0 14px;font-size:22px;line-height:1.1;font-weight:600}
+.big{display:flex;flex-wrap:wrap;gap:6px clamp(20px,4vw,36px)}
+.big span,.split span{display:block;font-size:14px;color:#e4d8f5}
+.big b{font-size:clamp(26px,7.6vw,46px);line-height:1.1;font-weight:700}
+.bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:#ffffff2e;margin:16px 0 10px}
+.bar i{display:block}
+.split{display:flex;flex-wrap:wrap;gap:8px 20px}
+.split b{font-size:17px}
+.split span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--c)}
+nav{display:flex;gap:4px;padding:8px max(16px,2.5vw) 0;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2}
+nav button{border-radius:0;border-bottom:3px solid transparent;color:var(--dim)}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--act)}
+main{padding:16px max(16px,2.5vw) 110px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chips button{padding:0 13px;border:1px solid var(--line);border-radius:22px;font-weight:500}
+.chips button[aria-pressed=true]{background:var(--act);color:var(--onact);border-color:var(--act)}
+#list{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}
+.item{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;background:var(--card);border-radius:14px;padding:14px 16px;font-weight:400}
+.tag{display:inline-block;border-radius:12px;padding:2px 11px;font-size:14px;font-weight:600}
+.item h2{margin:6px 0 0;font-size:17px;font-weight:600;overflow-wrap:anywhere}
+.item p{margin:4px 0 0;color:var(--dim);font-size:15px;overflow-wrap:anywhere}
+.item dl{width:100%;display:grid;grid-template-columns:repeat(6,1fr);gap:10px 8px;margin:12px 0 0}
+.item dl div{grid-column:span 2}.item dl div:nth-child(-n+2){grid-column:span 3}
+dt{font-size:13px;color:var(--dim)}dd{margin:0;font-weight:600}
+.item dl div:nth-child(-n+2) dd{font-size:20px}
+.none{color:var(--dim);font-weight:400}
+#add{position:fixed;right:max(16px,2.5vw);bottom:20px;min-height:54px;border-radius:27px;padding:0 24px;background:var(--act);color:var(--onact);box-shadow:0 4px 14px #0005;z-index:3}
+#msg{padding:36px 0;color:var(--dim);max-width:60ch}
+#msg b{display:block;color:var(--ink);font-size:20px}
+.key{color:var(--dim);margin:0 0 14px}
+.row{margin-bottom:16px}.row div:first-child{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px}
+.row strong{font-weight:600}
+.track{height:16px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:4px;min-width:2px}
+.track i{display:block;height:100%;background:var(--act)}
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(560px,100%);max-width:100%;max-height:92vh;max-height:92dvh;margin:auto auto 0;border-radius:20px 20px 0 0;overflow-y:auto}
+dialog:not([open]){display:none}dialog.old{display:block;position:fixed;left:0;right:0;bottom:0;z-index:5;box-shadow:0 0 0 100vmax #120a1cb0}dialog.old:not([open]){display:none}
+dialog::backdrop{background:#120a1cb0}
+form{padding:20px 16px 0;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+form h2{margin:0;font-size:21px}
+form h2,.wide{grid-column:1/-1}
+label{font-size:14px;color:var(--dim);display:block}
+input,textarea{display:block;width:100%;min-height:46px;font-size:16px;margin-top:4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.money input{text-align:right}
+#err{color:var(--bad);margin:0;font-weight:600}
+.acts{position:sticky;bottom:0;background:var(--bg);display:flex;gap:8px;padding:12px 0 16px}
+.acts [type=submit]{background:var(--act);color:var(--onact);margin-left:auto}
+#del{color:var(--bad);padding:0 8px}
+#toast{position:fixed;left:16px;right:16px;bottom:86px;margin:auto;width:fit-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--bg);border-radius:12px;padding:4px 16px;display:flex;align-items:center;gap:8px;z-index:4;min-height:48px}
+#toast button{text-decoration:underline;padding:0 8px}
+@media(min-width:620px){dialog{margin:auto;border-radius:20px}form{padding-inline:24px}}
+.big b{font-size:clamp(16px,4.6vw,46px)}
+.big{gap:6px clamp(14px,4vw,40px)}
+#next{margin:0;font-size:15px;overflow-wrap:anywhere}#next:empty{display:none}
+nav button{padding:0 12px}
+.item .go{color:var(--act);font-weight:600}
+.item dl{grid-template-columns:1fr 1fr}.item dl.three{grid-template-columns:repeat(3,1fr)}
+.item dl div,.item dl div:nth-child(-n+2){grid-column:auto}
+.item dl div dd,.item dl div:nth-child(-n+2) dd{font-size:15px;white-space:nowrap}
+.late,.item p.late{color:var(--bad)}
+.two{display:grid;gap:28px clamp(24px,4vw,64px);grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+#b-err{color:var(--bad);margin:6px 0 0}
+table{width:100%;border-collapse:collapse;margin-top:14px}
+th,td{padding:11px 0;border-bottom:1px solid var(--line);text-align:left;font-weight:500}
+td{text-align:right;font-weight:600;white-space:nowrap;padding-left:14px}
+.key1 th,.key1 td,tr.late th,tr.late td{font-weight:700;font-size:18px}
+#sched h2{margin:0;font-size:20px}
+#sched h3{display:flex;justify-content:space-between;margin:18px 0 0;padding-bottom:6px;font-size:16px;border-bottom:2px solid var(--act)}
+.pay{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.pay [data-open]{text-align:left;padding:0;font-weight:400;grid-row:span 2;border-radius:4px}
+.pay strong,.pay span{display:block;overflow-wrap:anywhere}.pay span{font-size:15px}.pay span:not(.late){color:var(--dim)}
+.pay b{text-align:right}
+.done{border:1px solid var(--act);color:var(--act);padding:0 12px;font-size:15px}
+#refbox{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 12px;color:var(--dim);font-size:15px}
+#useref{color:var(--act);padding:0}
+.tick{display:flex;align-items:center;gap:10px;font-size:16px;color:var(--ink);min-height:44px}
+.tick input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--act)}
+#cx{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.keep{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:28px;padding-top:14px;border-top:1px solid var(--line)}.keep p{flex:1 1 100%;margin:0}.keep button{border:1px solid var(--line)}
+input[type=date]{-webkit-appearance:none;appearance:none;text-align:left}input::-webkit-date-and-time-value{text-align:left}
+</style>
+</head>
+<body>
+<header>
+<h1>Wedding expenses</h1>
+<div class="big"><div><span>Cost</span><b id="t-cost">–</b></div><div><span>Paid</span><b id="t-paid">–</b></div><div><span>Remaining</span><b id="t-left">–</b></div></div>
+<div class="bar" id="bar" aria-hidden="true"><i id="bar-i" style="width:0;background:#7fe0b0"></i></div>
+<p id="next"></p>
+</header>
+<nav role="tablist" aria-label="Views">
+<button role="tab" id="tab-items" aria-controls="v-items">Items</button>
+<button role="tab" id="tab-payments" aria-controls="v-payments">To pay</button>
+<button role="tab" id="tab-compare" aria-controls="v-compare">Cost and paid</button>
+</nav>
+<main>
+<p class="key" id="where" hidden></p>
+<div id="msg" role="status"><b>Opening your list</b></div>
+<section id="v-items" role="tabpanel" aria-labelledby="tab-items" hidden><p class="key" id="hint">The reference costs come from another wedding. Tap an item to enter your own.</p><div class="chips" id="chips"></div><div id="list"></div></section>
+<section id="v-payments" role="tabpanel" aria-labelledby="tab-payments" hidden>
+<div class="two"><div>
+<label for="budget">Money you have for the wedding (EGP)</label><input id="budget" inputmode="decimal" placeholder="Enter your budget"><p id="b-err" role="alert" hidden></p>
+<table id="calc"></table>
+</div><div id="sched"></div></div>
+</section>
+<section id="v-compare" role="tabpanel" aria-labelledby="tab-compare" hidden><p class="key">Each bar is the cost. The filled part is what was paid.</p><div id="rows"></div></section>
+<div class="keep" id="keep"><p class="key">Your list is saved only on this phone. Save a backup now and then, or to move it to another phone.</p>
+<button type="button" id="backup">Save a backup</button><button type="button" id="restore">Restore a backup</button><input type="file" id="file" accept=".txt,text/plain" hidden></div>
+</main>
+<button id="add" hidden>Add expense</button>
+<dialog id="dlg" aria-labelledby="dlg-h"><form id="form" novalidate autocomplete="off">
+<h2 id="dlg-h">Edit expense</h2>
+<label class="wide">Category<input id="f-category" list="cats" maxlength="60"></label>
+<label class="wide">Expense details<input id="f-name" maxlength="120" placeholder="Place or supplier"></label>
+<label class="money">Your cost (EGP)<input id="f-cost" inputmode="decimal"></label>
+<label class="money">Paid so far (EGP)<input id="f-paid" inputmode="decimal"></label>
+<div class="wide" id="refbox"><span id="reftext"></span><button type="button" id="useref">Use this cost</button></div>
+<label class="wide" id="duebox">Pay the rest by<input id="f-due" type="date"></label>
+<label class="wide tick"><input id="f-cancelled" type="checkbox">This booking was cancelled</label>
+<div class="wide" id="cx">
+<label class="money">Refunded (EGP)<input id="f-refunded" inputmode="decimal"></label>
+<label class="money">Refund pending (EGP)<input id="f-pending" inputmode="decimal"></label>
+<label class="money">Not refundable (EGP)<input id="f-na" inputmode="decimal"></label>
+</div>
+<label class="wide">Notes<textarea id="f-notes" rows="2" maxlength="1000"></textarea></label>
+<p id="err" class="wide" role="alert" hidden></p>
+<div class="acts wide"><button type="button" id="del">Delete</button><button type="submit" id="save">Save</button><button type="button" id="cancel" style="order:-1">Cancel</button></div>
+</form><datalist id="cats"></datalist></dialog>
+<div id="toast" role="status" hidden><span id="toast-t"></span><button id="undo">Undo</button></div>
+<script>
+(()=>{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const MON=['cost','paid','refunded','pending','na'],TXT=['category','name','notes','due'],ALL=[...TXT,...MON];
+const LAB={cost:'Your cost',paid:'Paid so far',refunded:'Refunded',pending:'Refund pending',na:'Not refundable'};
+const FIL={all:'All',topay:'To pay',paid:'Paid',cancelled:'Cancelled'};
+const CAT={'church':['#d9e3fd','#1f3f94'],'hotel':['#dfcdfb','#4c2494'],'room decoration':['#ffc8a4','#6e3106'],'photographer':['#a9d2ff','#0a3f7a'],'makeup artist':['#d3f1bc','#1f5a18'],'hairdresser':['#3d3d3d','#fff'],'car rent':['#0a53a8','#fff'],'church decoration':['#ffe39c','#463a08'],'suit':['#215a6c','#fff'],'dress':['#4fc492','#06281a'],'honeymoon':['#11692f','#fff'],'others':['#b10202','#fff']};
+// Starter list: category and reference cost
+const START=[['Church',10000],['Hotel',40500],['Room decoration',2500],['Photographer',20000],['Makeup Artist',30000],['Hairdresser',7500],['Car rent',4500],['Church decoration',7000],['Suit',30000],['Dress',38000],['Flights',null],['Honeymoon',174000],['Others',null]].map(([category,guide],i)=>({id:'s'+(i+1),category,guide,name:'',notes:'',due:'',cancelled:false,cost:null,paid:null,refunded:null,pending:null,na:null}));
+const KEY='wedding-expense-tracker';
+let ref=null,sure=false,local=false,items=[],budget=null,ready=false,view='items',filter='all',edit=null,busy=false,undo=null,tt=0;
+
+const num=v=>typeof v==='number'&&isFinite(v)?v:null;
+const r2=v=>Math.round(v*100)/100;
+const gbp=v=>(v<0?'-':'')+'EGP\u00a0'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2});
+const total=(l,f)=>r2(l.reduce((a,x)=>a+(f(x)||0),0));
+const left=x=>x.cancelled?0:Math.max(0,r2((num(x.cost)||0)-(num(x.paid)||0)));
+const label=x=>x.name?(x.category?x.category+', '+x.name:x.name):x.category||'No category';
+const day=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||'');return m?new Date(+m[1],m[2]-1,+m[3]):null};
+const today=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+const nice=d=>d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+const away=d=>{const n=Math.round((d-today())/864e5);return n<0?(n===-1?'1 day late':-n+' days late'):n===0?'today':n===1?'tomorrow':'in '+n+' days'};
+const money=s=>{s=s.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[£,\s]|egp/gi,'');return s===''?null:/^\d+(\.\d{1,2})?$/.test(s)?Number(s):undefined};
+const tag=x=>{const c=CAT[String(x.category||'').trim().toLowerCase()]||['#e4e1e8','#333'];return `<span class="tag" style="background:${c[0]};color:${c[1]}">${esc(x.category||'No category')}</span>`};
+const cell=(k,v)=>`<div><dt>${k}</dt><dd>${v}</dd></div>`,amt=v=>num(v)===null?'<span class="none">–</span>':gbp(v);
+
+function card(x){
+  const d=day(x.due),l=left(x);
+  let b;
+  if(x.cancelled)b=`<p>Cancelled</p><dl>${cell('Paid',amt(x.paid))}${cell('Refunded',amt(x.refunded))}${cell('Refund pending',amt(x.pending))}${cell('Not refundable',amt(x.na))}</dl>`;
+  else if(num(x.cost)===null&&num(x.paid)===null)b=`<p>${num(x.guide)?`Reference cost ${gbp(x.guide)}`:'No reference cost'}</p><p class="go">Enter your cost</p>`;
+  else b=`<dl class="three">${cell('Cost',amt(x.cost))}${cell('Paid',amt(x.paid))}${cell('Remaining',num(x.cost)===null?amt(null):gbp(l))}</dl>${l&&d?`<p class="${d<today()?'late':''}">Pay by ${nice(d)}, ${away(d)}</p>`:l?'<p>No payment date yet</p>':''}`;
+  return `<button class="item" data-id="${esc(x.id)}">${tag(x)}${x.name?`<h2>${esc(x.name)}</h2>`:''}${x.notes?`<p>${esc(x.notes)}</p>`:''}${b}</button>`;
+}
+function schedule(){
+  const due=items.filter(x=>left(x)>0).map(x=>({x,d:day(x.due),l:left(x)})).sort((a,b)=>(a.d??1e15)-(b.d??1e15)),g=new Map();
+  for(const e of due){
+    const k=!e.d?'No date yet':e.d<today()?'Late':e.d.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+    g.set(k,[...(g.get(k)||[]),e]);
+  }
+  $('sched').innerHTML='<h2>What to pay and when</h2>'+([...g].map(([k,l])=>`<h3 class="${k==='Late'?'late':''}"><span>${k}</span><span>${gbp(total(l,e=>e.l))}</span></h3>`+l.map(e=>`<div class="pay"><button data-open="${esc(e.x.id)}"><strong>${esc(label(e.x))}</strong><span class="${k==='Late'?'late':''}">${e.d?nice(e.d)+', '+away(e.d):'Tap to set a date'}</span></button><b>${gbp(e.l)}</b><button class="done" data-done="${esc(e.x.id)}" aria-label="Mark ${esc(label(e.x))} as paid">Mark paid</button></div>`).join('')).join('')||`<p class="key">${items.some(x=>!x.cancelled&&num(x.cost)>0)?'Everything you entered is paid.':'Enter your cost and a payment date on an item, and it will show here.'}</p>`);
+  return due;
+}
+function draw(){
+  const live=items.filter(x=>!x.cancelled),off=items.filter(x=>x.cancelled);
+  const cost=total(live,x=>num(x.cost)),paid=total(live,x=>num(x.paid)),rem=total(live,left);
+  if(ready){
+    $('t-cost').textContent=gbp(cost);$('t-paid').textContent=gbp(paid);$('t-left').textContent=gbp(rem);
+    $('bar-i').style.width=(paid+rem?paid/(paid+rem)*100:0)+'%';
+    const due=schedule(),n=due.find(e=>e.d);
+    $('next').textContent=n?`Next payment: ${label(n.x)}, ${gbp(n.l)}, ${nice(n.d)} (${away(n.d)})`:rem?'Add payment dates to see what is due next.':'';
+    const kept=total(off,x=>(num(x.paid)||0)-(num(x.refunded)||0)),wait=total(off,x=>num(x.pending));
+    const open=live.filter(x=>num(x.cost)===null&&num(x.guide)),est=total(open,x=>x.guide);
+    const R=[['Total cost',cost],['Paid so far',paid],['Remaining to pay',rem,1]];
+    if(kept)R.push(['Paid on cancelled bookings, not returned yet',kept]);
+    if(wait)R.push(['Of that, refund pending',wait]);
+    if(budget!==null){
+      const cash=r2(budget-paid-kept);
+      R.push(['Money you have left now',cash]);
+      const end=r2(cash-rem);R.push([end<0?'Short after paying everything':'Left after paying everything',Math.abs(end),end<0?2:1]);
+    }
+    if(est)R.push([`Total if the ${open.length} ${open.length===1?'item':'items'} without your cost match the reference`,r2(cost+est)]);
+    $('calc').innerHTML=R.map(r=>`<tr class="${r[2]===2?'late':r[2]?'key1':''}"><th scope="row">${r[0]}</th><td>${gbp(r[1])}</td></tr>`).join('');
+    if(document.activeElement!==$('budget')&&$('b-err').hidden)$('budget').value=budget??'';
+    $('msg').hidden=items.length>0||view==='payments';
+    if(!items.length)$('msg').innerHTML='<b>No expenses yet</b>Tap Add expense to enter the first one.';
+  }
+  $('add').hidden=!ready;
+  $('hint').hidden=!items.some(x=>num(x.guide)&&num(x.cost)===null);
+  for(const v of['items','payments','compare']){$('v-'+v).hidden=!ready||v!==view||(!items.length&&v!=='payments');$('tab-'+v).setAttribute('aria-selected',v===view)}
+  $('chips').innerHTML=Object.keys(FIL).map(k=>`<button data-f="${k}" aria-pressed="${k===filter}">${FIL[k]}</button>`).join('');
+  const is={all:()=>true,topay:x=>left(x)>0,paid:x=>!x.cancelled&&num(x.cost)>0&&!left(x),cancelled:x=>x.cancelled};
+  $('list').innerHTML=items.filter(is[filter]).map(card).join('')||'<p class="key">Nothing here yet.</p>';
+  const got=live.filter(x=>num(x.cost)||num(x.paid)),max=Math.max(1,...got.map(x=>Math.max(num(x.cost)||0,num(x.paid)||0)));
+  $('rows').innerHTML=got.map(x=>{const c=num(x.cost)||0,p=num(x.paid)||0,w=Math.max(c,p);return `<div class="row"><div><strong>${esc(label(x))}</strong><span>${gbp(p)} paid of ${num(x.cost)===null?'no cost entered':gbp(c)}</span></div><div class="track" style="width:${w/max*100}%"><i style="width:${p/w*100}%"></i></div></div>`}).join('')||'<p>Enter your own costs and they will show here.</p>';
+  $('cats').innerHTML=[...new Set([...START,...items].map(x=>x.category).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('');
+}
+function route(){const h=location.hash.slice(1);view=['payments','compare'].includes(h)?h:'items';draw()}
+function toast(t,u){clearTimeout(tt);undo=u||null;$('toast-t').textContent=t;$('undo').hidden=!u;$('toast').hidden=false;tt=setTimeout(()=>{$('toast').hidden=true},u?8000:3000)}
+function fail(t){$('err').textContent=t;$('err').hidden=false;$('err').scrollIntoView({block:'nearest'})}
+function shape(){const c=$('f-cancelled').checked;$('cx').hidden=!c;$('duebox').hidden=c}
+function open(id,vals){
+  const x=items.find(i=>i.id===id);
+  edit={id:x?id:null,was:x?{...x}:{}};
+  $('dlg-h').textContent=x?'Edit expense':'Add expense';$('del').hidden=!x;$('err').hidden=true;
+  for(const k of ALL)$('f-'+k).value=vals?vals[k]??'':x?.[k]??'';
+  $('f-cancelled').checked=!!(vals?vals.cancelled:x?.cancelled);
+  $('refbox').hidden=!num(x?.guide);if(num(x?.guide))$('reftext').textContent='Reference cost '+gbp(x.guide);
+  shape();
+  if(!$('dlg').open)$('dlg').showModal();
+}
+const NO='Could not save. Check your connection and try again. If this is a private window, open the page in a normal one.';
+function device(){
+  local=true;
+}
+async function store(next,b=budget){
+  if(!local){
+    if(!sure)throw new Error('list not confirmed yet');
+    try{await ref.set({items:next,budget:b})}
+    catch(e){if(!/permission|denied|forbidden|not.?allowed|unauthori/i.test((e?.code||'')+' '+(e?.message||'')))throw e;device()}
+  }
+  if(local)localStorage.setItem(KEY,JSON.stringify({items:next,budget:b}));
+  items=next;budget=b;draw();
+}
+const patch=(id,ch)=>items.map(x=>x.id===id?{...x,...ch}:x);
+function read(){
+  const o={cancelled:$('f-cancelled').checked};
+  for(const k of TXT)o[k]=$('f-'+k).value.trim();
+  for(const k of MON){
+    const v=money($('f-'+k).value);
+    if(v===undefined){if(!o.cancelled&&['refunded','pending','na'].includes(k)){o[k]=null;continue}$('f-'+k).focus();fail(LAB[k]+' must be a number, such as 12500 or 12500.50.');return null}
+    o[k]=v;
+  }
+  if(!o.category&&!o.name){fail('Enter a category or the expense details.');return null}
+  return o;
+}
+async function run(f){
+  if(busy)return false;busy=true;$('save').disabled=$('del').disabled=true;
+  try{await f();return true}catch(e){console.error(e);return false}
+  finally{busy=false;$('save').disabled=$('del').disabled=false}
+}
+$('form').addEventListener('submit',async e=>{
+  e.preventDefault();if(busy)return;
+  $('err').hidden=true;const o=read();if(!o)return;
+  const {id,was}=edit;
+  if(id){
+    const ch={};for(const k in o)if(was[k]!==o[k])ch[k]=o[k];
+    if(!Object.keys(ch).length){$('dlg').close();return}
+    if(!await run(()=>store(items.some(x=>x.id===id)?patch(id,ch):[...items,{...was,...ch}])))return fail(NO);
+  }else{
+    o.id='e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    if(!await run(()=>store([...items,o])))return fail(NO);
+  }
+  $('dlg').close();toast('Saved');
+});
+$('del').addEventListener('click',async()=>{
+  const at=items.findIndex(i=>i.id===edit.id);if(at<0){$('dlg').close();return}
+  const x=items[at];
+  if(!await run(()=>store(items.filter(i=>i.id!==x.id))))return fail(NO);
+  $('dlg').close();toast('Deleted '+label(x),()=>{const n=[...items];n.splice(at,0,x);return store(n)});
+});
+$('undo').addEventListener('click',async()=>{const u=undo;if(!u||busy)return;if(await run(u))toast('Restored');else toast('Could not undo. Tap Undo to try again.',u)});
+$('sched').addEventListener('click',async e=>{
+  const o=e.target.closest('[data-open]'),b=e.target.closest('[data-done]');
+  if(o)return open(o.dataset.open);
+  const x=b&&items.find(i=>i.id===b.dataset.done);if(!x||busy)return;
+  if(await run(()=>store(patch(x.id,{paid:x.cost}))))toast(label(x)+' marked paid',()=>store(patch(x.id,{paid:x.paid})));else toast('Could not save. Check your connection and try again.');
+});
+$('budget').addEventListener('change',async()=>{
+  const v=money($('budget').value);$('b-err').hidden=v!==undefined;
+  if(v===undefined){$('b-err').textContent='Enter a number, such as 300000.';return}
+  if(v!==budget&&!await run(()=>store(items,v))){$('b-err').textContent=NO;$('b-err').hidden=false}
+});
+$('budget').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
+$('useref').addEventListener('click',()=>{$('f-cost').value=edit.was.guide});
+$('f-cancelled').addEventListener('change',shape);
+$('cancel').addEventListener('click',()=>$('dlg').close());
+$('dlg').addEventListener('close',()=>{edit=null});
+$('add').addEventListener('click',()=>open(null));
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)open(b.dataset.id)});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){filter=b.dataset.f;draw();document.querySelector(`[data-f="${filter}"]`).focus()}});
+for(const v of['items','payments','compare'])$('tab-'+v).addEventListener('click',()=>{location.hash=v;view=v;draw()});
+addEventListener('hashchange',route);
+// Safari before 15.4 has no dialog window
+if(!$('dlg').showModal){const d=$('dlg');d.classList.add('old');d.showModal=()=>d.setAttribute('open','');d.close=()=>{d.removeAttribute('open');d.dispatchEvent(new Event('close'))}}
+$('backup').addEventListener('click',async()=>{
+  const f=new File([JSON.stringify({app:KEY,items,budget})],'wedding-expenses-backup.txt',{type:'text/plain'});
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){
+    try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}
+  }
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);toast('Backup saved');
+});
+$('restore').addEventListener('click',()=>$('file').click());
+$('file').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  let d=null;try{d=JSON.parse(await f.text())}catch(x){console.error(x)}
+  if(d?.app!==KEY||!Array.isArray(d.items))return toast('That file is not a backup from this page.');
+  const was=items,wb=budget;
+  if(await run(()=>store(d.items.filter(x=>x&&typeof x==='object'&&x.id),num(d.budget))))toast('Backup restored',()=>store(was,wb));else toast('Could not restore the backup. Try again.');
+});
+navigator.storage?.persist?.().catch(()=>{});
+
+const say=(h,t)=>{if(!ready){$('msg').hidden=false;$('msg').innerHTML=`<b>${h}</b>${t}`}};
+async function start(d){
+  route();
+  const slow=setTimeout(()=>say('Still loading','This is taking longer than usual. Check your connection.'),10000);
+  window.claude?.hot?.snapshot?.(()=>edit?{id:edit.id,vals:{...Object.fromEntries(ALL.map(k=>[k,$('f-'+k).value])),cancelled:$('f-cancelled').checked}}:{});
+  let first=true;
+  const show=s=>{
+    clearTimeout(slow);
+    items=Array.isArray(s?.items)?s.items.filter(x=>x&&typeof x==='object'&&x.id):START;budget=num(s?.budget);
+    ready=true;draw();if(first){first=false;if(d?.vals&&!edit)open(d.id,d.vals)}
+  };
+  let mine=null;try{mine=JSON.parse(localStorage.getItem(KEY))}catch(e){console.error(e)}
+  const use=n=>window.claude?.use?window.claude.use(n).catch(()=>null):null;
+  const [db,user]=await Promise.all([use('db'),use('user')]);
+  const id=user?await user.id():null;
+  if(!db||!id||await user.can('data.write')===false){device();return show(mine)}
+  ref=db.doc('data/users/'+id+'/list');
+  ref.onSnapshot(s=>{
+    if(local)return;
+    const cached=!!s.metadata?.fromCache;
+    if(cached&&!s.exists)return;
+    if(!s.exists&&mine){device();return show(mine)}
+    sure=!cached;show(s.exists?s.data():null);
+  },e=>{console.error(e);clearTimeout(slow);if(ready)toast('Updates stopped. Reopen the page to refresh.');else say('Could not open your list','Check your connection and open the page again.')});
+}
+if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data??{});
+})();
+</script>
+</body>
+</html>
